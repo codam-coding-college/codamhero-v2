@@ -1,9 +1,9 @@
 import { Express, Response } from 'express';
 import passport from 'passport';
 import { PrismaClient } from '@prisma/client';
-import { checkDirectAuthSecret, formatDate, getAllCPiscines, getLatestCPiscine, hasLimitedPiscineHistoryAccess, numberToMonth, projectStatusToString, isSingularReqParamInt, isSingularReqParam } from '../utils';
+import { checkDirectAuthSecret, formatDate, getAllSelectionPiscines, getLatestSelectionPiscine, hasLimitedPiscineHistoryAccess, numberToMonth, projectStatusToString, isSingularReqParamInt, isSingularReqParam } from '../utils';
 import { checkIfStudentOrStaff, checkIfCatOrStaff, checkIfPiscineHistoryAccess } from '../handlers/middleware';
-import { getCPiscineData } from '../handlers/piscine';
+import { getSelectionPiscineData } from '../handlers/piscine';
 import { IntraUser } from '../intra/oauth';
 
 export const parsePiscineParams = function(req: any): { year: number, month: string } | null {
@@ -16,7 +16,7 @@ export const parsePiscineParams = function(req: any): { year: number, month: str
 };
 
 const respondPiscineCSV = async function(prisma: PrismaClient, res: Response, year: number, month: string) {
-	const { data: { users, logtimes, dropouts, potentialDropouts, activeStudents, projects }, isCached } = await getCPiscineData(prisma, year, month, true);
+	const { data: { users, logtimes, dropouts, potentialDropouts, activeStudents, projects }, isCached } = await getSelectionPiscineData(prisma, year, month, true);
 
 	const now = new Date();
 	res.setHeader('Content-Type', 'text/csv');
@@ -76,7 +76,7 @@ const respondPiscineCSV = async function(prisma: PrismaClient, res: Response, ye
 export const setupPiscinesRoutes = function(app: Express, prisma: PrismaClient): void {
 	app.get('/piscines', passport.authenticate('session'), checkIfStudentOrStaff, async (req, res) => {
 		// Redirect to latest year and month defined in the database
-		const latest = await getLatestCPiscine(prisma);
+		const latest = await getLatestSelectionPiscine(prisma);
 		if (latest) {
 			return res.redirect(`/piscines/${latest.year}/${latest.month}`);
 		}
@@ -94,9 +94,9 @@ export const setupPiscinesRoutes = function(app: Express, prisma: PrismaClient):
 		}
 
 		// Find all possible piscines from the database (if not staff, limit to the current year)
-		const piscines = await getAllCPiscines(prisma, hasLimitedPiscineHistoryAccess(req.user as IntraUser));
+		const piscines = await getAllSelectionPiscines(prisma, hasLimitedPiscineHistoryAccess(req.user as IntraUser));
 
-		const { data: { users, stats, logtimes, dropouts, potentialDropouts, activeStudents, projects }, isCached } = await getCPiscineData(prisma, params.year, params.month, false);
+		const { data: { users, stats, logtimes, dropouts, potentialDropouts, activeStudents, projects }, isCached } = await getSelectionPiscineData(prisma, params.year, params.month, false);
 
 		res.setHeader('X-Cache', (isCached ? 'HIT' : 'MISS'));
 		return res.render('piscines.njk', { piscines, projects, users, stats, logtimes, dropouts, potentialDropouts, activeStudents, month: params.month, year: params.year, subtitle: `${params.year} ${params.month}` });

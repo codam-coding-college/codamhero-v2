@@ -1,7 +1,7 @@
 import { Express } from 'express';
 import passport from 'passport';
 import { PrismaClient } from '@prisma/client';
-import { Cohort, getAllCohorts, getAllDiscoPiscines, getAllCPiscines, getLatestDiscoPiscine, getLatestCPiscine, numberToMonth, shortenDiscoPiscineCursusName } from '../utils';
+import { Cohort, getAllCohorts, getAllDiscoPiscines, getAllSelectionPiscines, getLatestDiscoPiscine, getLatestSelectionPiscine, numberToMonth, shortenDiscoPiscineCursusName } from '../utils';
 import { PISCINE_CURSUS_IDS, REGULAR_CURSUS_IDS } from '../intra/cursus';
 import { parsePiscineParams } from './piscines';
 import { parseDiscoPiscineParams } from './disco';
@@ -146,7 +146,7 @@ export const setupUsersRoutes = function(app: Express, prisma: PrismaClient): vo
 
 	app.get('/users/pisciners', passport.authenticate('session'), async (req, res) => {
 		// Redirect to latest year and month defined in the database
-		const latest = await getLatestCPiscine(prisma);
+		const latest = await getLatestSelectionPiscine(prisma);
 		if (latest) {
 			return res.redirect(`/users/pisciners/${latest.year}/${latest.month}`);
 		}
@@ -166,7 +166,7 @@ export const setupUsersRoutes = function(app: Express, prisma: PrismaClient): vo
 		}
 
 		// Find all possible piscines from the database
-		const piscines = await getAllCPiscines(prisma);
+		const piscines = await getAllSelectionPiscines(prisma);
 
 		// Find all users for the given year and month
 		const users = await prisma.user.findMany({
@@ -203,7 +203,7 @@ export const setupUsersRoutes = function(app: Express, prisma: PrismaClient): vo
 			],
 		});
 
-		return res.render('users.njk', { subtitle: `Pisciners (${params.year} ${params.month})`, piscines, users, year: params.year, month: params.month });
+		return res.render('users.njk', { subtitle: `Selection Pisciners (${params.year} ${params.month})`, piscines, users, year: params.year, month: params.month });
 	});
 
 	app.get('/users/disco', passport.authenticate('session'), async (req, res) => {

@@ -76,7 +76,7 @@ export const orderUsersByPool = function<T extends { pool_year: string | null; p
 	});
 };
 
-export interface CPiscine {
+export interface SelectionPiscine {
 	year: number;
 	month: string;
 	user_count: number;
@@ -96,20 +96,20 @@ export interface Cohort {
 	user_count_active: number;
 };
 
-export const getLatestCPiscine = async function(prisma: PrismaClient): Promise<CPiscine | null> {
-	const piscines = await getAllCPiscines(prisma);
+export const getLatestSelectionPiscine = async function(prisma: PrismaClient): Promise<SelectionPiscine | null> {
+	const piscines = await getAllSelectionPiscines(prisma);
 	return piscines[0] || null;
 };
 
-export const getAllCPiscines = async function(prisma: PrismaClient, limitToCurrentYear: boolean = false): Promise<CPiscine[]> {
+export const getAllSelectionPiscines = async function(prisma: PrismaClient, limitToCurrentYear: boolean = false): Promise<SelectionPiscine[]> {
 	// If the data is already in the cache, return it
 	const cachedData = cursusCache.get('allPiscines');
 	if (cachedData) {
 		if (limitToCurrentYear) {
 			const currentYear = new Date().getFullYear();
-			return (cachedData as CPiscine[]).filter((p) => p.year === currentYear);
+			return (cachedData as SelectionPiscine[]).filter((p) => p.year === currentYear);
 		}
-		return cachedData as CPiscine[];
+		return cachedData as SelectionPiscine[];
 	}
 
 	// Find all possible piscines with over PISCINE_MIN_USER_COUNT users
@@ -129,7 +129,7 @@ export const getAllCPiscines = async function(prisma: PrismaClient, limitToCurre
 							cursus_id: 4 // deprecated Piscine C
 						},
 						{
-							cursus_id: 9 // new C Piscine
+							cursus_id: 9 // new C Piscine (Selection Piscine)
 						},
 					],
 				},
@@ -142,7 +142,7 @@ export const getAllCPiscines = async function(prisma: PrismaClient, limitToCurre
 	piscines_users = orderUsersByPool(piscines_users);
 
 	// Create piscines array from the grouped data
-	const piscines: CPiscine[] = piscines_users.flatMap((p) => {
+	const piscines: SelectionPiscine[] = piscines_users.flatMap((p) => {
 		// Do not include empty pool_month or pool_year
 		if (!p.pool_year || !p.pool_month) {
 			return [];
@@ -164,7 +164,7 @@ export const getAllCPiscines = async function(prisma: PrismaClient, limitToCurre
 	cursusCache.set('allPiscines', piscines, 300);
 	if (limitToCurrentYear) {
 		const currentYear = new Date().getFullYear();
-		return (piscines as CPiscine[]).filter((p) => p.year === currentYear);
+		return (piscines as SelectionPiscine[]).filter((p) => p.year === currentYear);
 	}
 	return piscines;
 };
@@ -388,7 +388,7 @@ export const getCommonCoreProjects = async function(prisma: PrismaClient, common
 	return projects;
 };
 
-export const isCPiscineDropout = function(cursusUser: CursusUser): boolean {
+export const isSelectionPiscineDropout = function(cursusUser: CursusUser): boolean {
 	const now = new Date();
 	if (!(PISCINE_CURSUS_IDS.includes(cursusUser.cursus_id))) {
 		return false;

@@ -26,7 +26,7 @@ import { setupPiscinesRoutes } from './routes/piscines';
 import { setupDiscoPiscineRoutes } from './routes/disco';
 import { setupClustermapRoutes } from './routes/clustermap';
 import { buildCommonCoreCache } from './handlers/core';
-import { buildCPiscineCache } from './handlers/piscine';
+import { buildSelectionPiscineCache } from './handlers/piscine';
 import { buildDiscoPiscineCache } from './handlers/disco';
 import { setupCDNProxyRoutes } from './routes/cdn';
 
@@ -79,10 +79,10 @@ setupDiscoPiscineRoutes(app, prisma);
 setupClustermapRoutes(app, prisma);
 
 const buildCache = async () => {
-	console.log(`Rebuilding cache for all Common Core cohorts, C Piscines and Discovery Piscines at ${new Date().toISOString()}`);
+	console.log(`Rebuilding cache for all Common Core cohorts, Selection Piscines and Discovery Piscines at ${new Date().toISOString()}`);
 	// Don't wait for this to finish, as it can take a long time. Serve the site while this is running.
 	buildCommonCoreCache(prisma);
-	buildCPiscineCache(prisma);
+	buildSelectionPiscineCache(prisma);
 	buildDiscoPiscineCache(prisma);
 };
 
@@ -114,7 +114,7 @@ app.listen(4000, async () => {
 				console.log(`Synchronization with Intra started at ${new Date().toISOString()}`);
 				await syncWithIntra(api);
 				console.log(`Synchronization with Intra completed at ${new Date().toISOString()}`);
-				buildCache(); // Rebuild cache for all Common Core cohorts, C Piscines and Discovery Piscines
+				buildCache(); // Rebuild cache for all Common Core cohorts, Selection Piscines and Discovery Piscines
 			}, SYNC_INTERVAL * 60 * 1000);
 		}
 		else {
@@ -135,6 +135,6 @@ app.listen(4000, async () => {
 	// Clear the server-side cache (should not be needed because of the cache rebuilding below)
 	// await invalidateAllCache();
 
-	// Rebuild cache for all Common Core cohorts, C Piscines and Discovery Piscines
+	// Rebuild cache for all Common Core cohorts, Selection Piscines and Discovery Piscines
 	buildCache();
 });

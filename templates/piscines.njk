@@ -1,5 +1,5 @@
 {% extends "base.njk" %}
-{% set title = "C Piscines" %}
+{% set title = "Selection Piscines" %}
 
 {% block content %}
 <!-- Fair warning -->
@@ -9,7 +9,7 @@
 </center>
 
 <div class="userlist-header">
-	{# if c piscines are defined in the data given to the template, display a selection #}
+	{# if selection piscines are defined in the data given to the template, display a dropdown menu #}
 	{% if piscines %}
 		<select id="piscine-selector">
 			{% for piscine in piscines %}
@@ -17,7 +17,7 @@
 				<option value="{{ piscine.year | int }}-{{ piscine.month | e }}" {{ "selected" if piscine.year == year and piscine.month == month }}>{{ piscine.year | int }} - {{ piscine.month | e }} ({{ piscine.user_count | int }})</option>
 			{% endfor %}
 			{% if piscines|length == 0 %}
-				<option disabled selected>No access to any C Piscines...</option>
+				<option disabled selected>No access to any Selection Piscines...</option>
 			{% endif %}
 		</select>
 		<script>

@@ -2,7 +2,7 @@ import { Express } from 'express';
 import nunjucks from 'nunjucks';
 import { CursusUser, ProjectUser } from '@prisma/client';
 import { DISCO_PISCINE_CURSUS_IDS, PISCINE_CURSUS_IDS } from '../intra/cursus';
-import { isDiscoPiscineDropout, isCPiscineDropout, projectStatusToString, shortenDiscoPiscineCursusName, formatSeconds } from '../utils';
+import { isDiscoPiscineDropout, isSelectionPiscineDropout, projectStatusToString, shortenDiscoPiscineCursusName, formatSeconds } from '../utils';
 
 export const setupNunjucksFilters = function(app: Express): void {
 	const nunjucksEnv = nunjucks.configure('templates', {
@@ -54,7 +54,7 @@ export const setupNunjucksFilters = function(app: Express): void {
 		return date.getTime();
 	});
 
-	// Add formatting to remove the prefix "C Piscine" from project names
+	// Add formatting to remove the prefix "C Piscine" (the name Intra uses) from Selection Piscine project names
 	nunjucksEnv.addFilter('removeCPiscinePrefix', (name: string) => {
 		return name.replace(/^C Piscine /, '')
 	});
@@ -86,9 +86,9 @@ export const setupNunjucksFilters = function(app: Express): void {
 			return '';
 		}
 		if (cursusUser.end_at && cursusUser.end_at < now) {
-			// Special C Piscine handling
+			// Special Selection Piscine handling
 			if (PISCINE_CURSUS_IDS.includes(cursusUser.cursus_id)) {
-				return (isCPiscineDropout(cursusUser) ? 'dropout' : '');
+				return (isSelectionPiscineDropout(cursusUser) ? 'dropout' : '');
 			}
 			// Special Discovery Piscine handling
 			if (DISCO_PISCINE_CURSUS_IDS.includes(cursusUser.cursus_id)) {

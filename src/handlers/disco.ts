@@ -3,7 +3,7 @@ import { DISCO_PISCINE_AI_FUNDA_PROJECTS_ORDER, DISCO_PISCINE_AI_INTER_PROJECTS_
 import { getActiveRegularCursusUserIds, getLatestPrimaryLocations, getLocationsInWindowsPerUser, getPiscineProjects, getAllDiscoPiscines, getTimeSpentBehindComputer, isDiscoPiscineDropout, formatSeconds } from '../utils';
 import { piscineCache } from './cache';
 import { SYNC_INTERVAL } from '../intra/base';
-import { CPiscineStat } from './piscine';
+import { SelectionPiscineStat } from './piscine';
 import { Logtimes, UserListData } from './userlist';
 
 export interface DiscoPiscineLogTimes extends Logtimes {
@@ -14,7 +14,7 @@ export interface DiscoPiscineLogTimes extends Logtimes {
 	dayFive: number;
 };
 
-export interface DiscoPiscineStat extends CPiscineStat {
+export interface DiscoPiscineStat extends SelectionPiscineStat {
 	// No additions
 }
 

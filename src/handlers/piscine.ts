@@ -1,39 +1,39 @@
 import { PrismaClient } from '@prisma/client';
-import { C_PISCINE_PROJECTS_ORDER, DEPR_PISCINE_C_PROJECTS_ORDER } from '../intra/projects';
-import { getActiveRegularCursusUserIds, getLatestPrimaryLocations, getLocationsInWindowsPerUser, getPiscineProjects, getAllCPiscines, getTimeSpentBehindComputer, isCPiscineDropout, formatSeconds } from '../utils';
+import { SELECTION_PISCINE_PROJECTS_ORDER, DEPR_PISCINE_C_PROJECTS_ORDER } from '../intra/projects';
+import { getActiveRegularCursusUserIds, getLatestPrimaryLocations, getLocationsInWindowsPerUser, getPiscineProjects, getAllSelectionPiscines, getTimeSpentBehindComputer, isSelectionPiscineDropout, formatSeconds } from '../utils';
 import { piscineCache } from './cache';
 import { SYNC_INTERVAL } from '../intra/base';
 import { PISCINE_CURSUS_IDS } from '../intra/cursus';
 import { Logtimes, Stat, UserListData } from './userlist';
 
-export interface CPiscineLogTimes extends Logtimes {
+export interface SelectionPiscineLogTimes extends Logtimes {
 	weekOne: number;
 	weekTwo: number;
 	weekThree: number;
 	weekFour: number;
 };
 
-export interface CPiscineStat extends Stat{
+export interface SelectionPiscineStat extends Stat{
 	// No additions
 };
 
-export interface CPiscineData extends UserListData {
-	logtimes: { [login: string]: CPiscineLogTimes };
+export interface SelectionPiscineData extends UserListData {
+	logtimes: { [login: string]: SelectionPiscineLogTimes };
 	activeStudents: { [login: string]: boolean };
 	potentialDropouts: { [login: string]: boolean };
 };
 
-export const getCPiscineData = async function(prisma: PrismaClient, year: number, month: string, noCache: boolean = false): Promise<{ data: CPiscineData, isCached: boolean }> {
+export const getSelectionPiscineData = async function(prisma: PrismaClient, year: number, month: string, noCache: boolean = false): Promise<{ data: SelectionPiscineData, isCached: boolean }> {
 	// Check if the data is already in the cache
 	const cacheKey = `piscine-${year}-${month}`;
 	const cachedData = piscineCache.get(cacheKey);
 	if (!noCache && cachedData) {
-		return { data: cachedData as CPiscineData, isCached: true };
+		return { data: cachedData as SelectionPiscineData, isCached: true };
 	}
-	console.log(`Cache miss for C Piscine ${month} ${year}. Fetching data from database...`);
+	console.log(`Cache miss for Selection Piscine ${month} ${year}. Fetching data from database...`);
 
 	// Initiate statistics array
-	const stats: CPiscineStat[] = [];
+	const stats: SelectionPiscineStat[] = [];
 
 	// Find all users for the given year and month
 	const usersWithoutLocations = await prisma.user.findMany({
@@ -55,7 +55,7 @@ export const getCPiscineData = async function(prisma: PrismaClient, year: number
 			project_users: {
 				where: {
 					project_id: {
-						in: [0].concat(C_PISCINE_PROJECTS_ORDER, DEPR_PISCINE_C_PROJECTS_ORDER),
+						in: [0].concat(SELECTION_PISCINE_PROJECTS_ORDER, DEPR_PISCINE_C_PROJECTS_ORDER),
 					},
 				},
 				include: {
@@ -88,7 +88,7 @@ export const getCPiscineData = async function(prisma: PrismaClient, year: number
 	// Check for each pisciner if they are a dropout
 	let dropouts: { [login: string]: boolean } = {};
 	for (const user of users) {
-		dropouts[user.login] = isCPiscineDropout(user.cursus_users[0]);
+		dropouts[user.login] = isSelectionPiscineDropout(user.cursus_users[0]);
 	}
 	stats.push({
 		label: 'Dropouts',
@@ -157,7 +157,7 @@ export const getCPiscineData = async function(prisma: PrismaClient, year: number
 	const locationsByUserId = await getLocationsInWindowsPerUser(prisma, piscineWindows);
 
 	// Get logtime for each week of the piscine for each user
-	let logtimes: { [login: string]: CPiscineLogTimes } = {}
+	let logtimes: { [login: string]: SelectionPiscineLogTimes } = {}
 	for (const [index, user] of users.entries()) {
 		// piscineWindows is built from users above, so the two line up index for index.
 		const piscineBegin = piscineWindows[index].from;
@@ -203,7 +203,7 @@ export const getCPiscineData = async function(prisma: PrismaClient, year: number
 			piscineType = cursusId === '9' ? 'new' : 'deprecated';
 		}
 	}
-	const piscineProjectIdsOrdered = (piscineType === 'new' ? C_PISCINE_PROJECTS_ORDER : DEPR_PISCINE_C_PROJECTS_ORDER);
+	const piscineProjectIdsOrdered = (piscineType === 'new' ? SELECTION_PISCINE_PROJECTS_ORDER : DEPR_PISCINE_C_PROJECTS_ORDER);
 
 	const projects = await getPiscineProjects(prisma, piscineProjectIdsOrdered);
 	for (const user of users) {
@@ -263,13 +263,13 @@ export const getCPiscineData = async function(prisma: PrismaClient, year: number
 			projects
 		},
 		isCached: false
-	} as { data: CPiscineData, isCached: boolean };
+	} as { data: SelectionPiscineData, isCached: boolean };
 };
 
-export const buildCPiscineCache = async function(prisma: PrismaClient) {
-	const piscines = await getAllCPiscines(prisma);
+export const buildSelectionPiscineCache = async function(prisma: PrismaClient) {
+	const piscines = await getAllSelectionPiscines(prisma);
 	for (const piscine of piscines) {
-		console.debug(`Building cache for C Piscine ${piscine.month} ${piscine.year}...`);
-		await getCPiscineData(prisma, piscine.year, piscine.month, true);
+		console.debug(`Building cache for Selection Piscine ${piscine.month} ${piscine.year}...`);
+		await getSelectionPiscineData(prisma, piscine.year, piscine.month, true);
 	}
 };
